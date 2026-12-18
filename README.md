@@ -6,6 +6,7 @@ Launch website for Zenith Guard. Static site on Firebase Hosting, waitlist in Cl
 
 ## Files
 - `public/index.html` - the website
+- `public/privacy.html`, `public/terms.html` - privacy notice and terms of use
 - `public/js/firebase-config.js` - **the only file you edit** (your Firebase keys + optional App Check key)
 - `public/js/app.js` - site behaviour (animations, story, practice app, narrator, launch info)
 - `public/js/site.js` - waitlist, partner form, loads launch info from Firestore `site/config`
@@ -55,3 +56,7 @@ This creates **`waitlist.csv`** and **`partners.csv`** in the `zenithguard-site`
 - It isn't deployed: `firebase deploy` only uploads `public/`, and both `tools/` and the key are excluded.
 - The exported CSV files contain people's personal details (POPIA). Store them privately and delete old copies you no longer need.
 - **If the key ever leaks**, revoke it: go to **Project settings → Service accounts → Manage service account permissions**, delete the key, and generate a new one.
+
+## Licence
+
+© 2026 Zenith Guard. All rights reserved. This code is public for viewing only. See [LICENSE](LICENSE).

@@ -15,7 +15,7 @@ function connect() {
     try {
       fs = await import('./vendor/firebase.js');
       const app = fs.initializeApp(firebaseConfig);
-      if (appCheckSiteKey) fs.initializeAppCheck(app, { provider: new fs.ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+      if (appCheckSiteKey) fs.initializeAppCheck(app, { provider: new fs.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
       db = fs.getFirestore(app);
       // Launch info you control from the Firebase console (Firestore > site > config)
       fs.getDoc(fs.doc(db, 'site', 'config')).then(snap => { if (snap.exists() && window.zgApplyConfig) window.zgApplyConfig(snap.data()); }).catch(e => console.warn('Site config not loaded', e && e.code));

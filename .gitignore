@@ -1,3 +1,12 @@
 tools/service-account.json
 tools/node_modules/
 *.csv
+node_modules/
+.firebase/
+*.log
+.env
+.env.*
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+.DS_Store
