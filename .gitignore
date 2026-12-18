@@ -1,0 +1,3 @@
+tools/service-account.json
+tools/node_modules/
+*.csv

@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// Zenith Guard website rules.
+// Visitors never sign in. They can only ADD a waitlist entry or a partner enquiry,
+// and READ the public launch info. Nobody can read, change or delete anyone's
+// details from the website. You see and manage everything in the Firebase console,
+// which is not affected by these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+    // Plain text only: no angle brackets, and no leading = + - @ (spreadsheet formula injection)
+    function plain(v) {
+      return !v.matches('(?s).*[<>].*') && !v.matches('(?s)[=+@-].*');
+    }
+    function okText(v, min, max) {
+      return str(v, min, max) && plain(v);
+    }
+    function okEmail(v) {
+      return str(v, 6, 254) && v.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$');
+    }
+    function optText(field, max) {
+      return !(field in request.resource.data) || okText(request.resource.data[field], 1, max);
+    }
+
+    // ---------- Public launch info (edit it in the Firebase console) ----------
+    // Fields: launchDate (text, e.g. 2027-02-01T09:00:00+02:00, empty = "Coming soon"),
+    // live (true/false), androidUrl, iosUrl, banner (short announcement text).
+    match /site/config {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- Waitlist ----------
+    // The document ID is a SHA-256 hash of the email, so each email can sign up once.
+    // A second sign-up would be an update, which is refused.
+    match /waitlist/{entryId} {
+      allow create: if
+        entryId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['name', 'email', 'platform', 'city', 'consent', 'source', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'platform', 'consent', 'createdAt'])
+        && okText(request.resource.data.name, 1, 80)
+        && okEmail(request.resource.data.email)
+        && request.resource.data.platform in ['android', 'ios', 'both']
+        && optText('city', 80)
+        && (!('source' in request.resource.data) || request.resource.data.source == 'website')
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time;
+      allow get, list, update, delete: if false;
+    }
+
+    // ---------- Partner enquiries ----------
+    match /partners/{id} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['name', 'org', 'email', 'type', 'size', 'role', 'message', 'consent', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'org', 'email', 'type', 'size', 'consent', 'createdAt'])
+        && okText(request.resource.data.name, 1, 80)
+        && okText(request.resource.data.org, 1, 120)
+        && okEmail(request.resource.data.email)
+        && request.resource.data.type in ['campus', 'estate', 'employer', 'security', 'other']
+        && request.resource.data.size in ['1-50', '51-500', '501-5000', '5000+']
+        && optText('role', 80)
+        && (!('message' in request.resource.data) || (str(request.resource.data.message, 1, 600) && !request.resource.data.message.matches('(?s)[=+@-].*')))
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time;
+      allow get, list, update, delete: if false;
+    }
+
+    // ---------- Everything else is locked ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
